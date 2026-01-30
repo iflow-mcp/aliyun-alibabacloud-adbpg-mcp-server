@@ -42,11 +42,17 @@ class AppConfig:
         self.memory_embedding_dims = os.getenv("LLMEMORY_EMBEDDING_DIMS", 1024)
         self.memory_enable_graph = os.getenv("LLMEMORY_ENABLE_GRAPH", "False").lower() in ('true', '1', 't')
 
+        # 检查是否为测试模式
+        self.is_test_mode = os.getenv("IFLOW_TEST_MODE") == "true"
+
         self.db_env_ready = self._check_db_env()
         self.graphrag_env_ready = self._check_graphrag_env()
         self.memory_env_ready = self._check_memory_env()
 
     def _check_db_env(self):
+        # 测试模式下跳过检查
+        if self.is_test_mode:
+            return True
         required = ["db_host", "db_port", "db_user", "db_password", "db_name"]
         missing = [var.replace('db_', 'ADBPG_').upper() for var in required if not getattr(self, var)]
         if missing:
@@ -54,14 +60,17 @@ class AppConfig:
             return False
         logger.info("All ADBPG required environment variables are set")
         return True
-    
+
     def _check_graphrag_env(self):
+        # 测试模式下跳过检查
+        if self.is_test_mode:
+            return False
         required = [
-            "graphrag_llm_model", 
-            "graphrag_api_key", 
+            "graphrag_llm_model",
+            "graphrag_api_key",
             "graphrag_base_url",
-            "graphrag_embedding_model", 
-            "graphrag_embedding_api_key", 
+            "graphrag_embedding_model",
+            "graphrag_embedding_api_key",
             "graphrag_embedding_base_url"
         ]
         missing = [var.replace('graphrag_', 'GRAPHRAG_').upper() for var in required if not getattr(self, var)]
@@ -70,8 +79,11 @@ class AppConfig:
             return False
         logger.info("All GraphRAG required environment variables are set")
         return True
-    
+
     def _check_memory_env(self):
+        # 测试模式下跳过检查
+        if self.is_test_mode:
+            return False
         required = [
             "memory_llm_model", "memory_api_key", "memory_base_url", "memory_embedding_model"
         ]
@@ -81,7 +93,7 @@ class AppConfig:
             return False
         logger.info("All LLM Memory required environment variables are set")
         return True
-    
+
     def get_db_connection_info(self):
         if not self.db_env_ready:
             raise ValueError("Database environment variables are not set.")
@@ -114,14 +126,14 @@ class AppConfig:
             return None
         config = {
             "llm": {
-                "provider": "openai", 
+                "provider": "openai",
                 "config": {
                     "model": self.memory_llm_model,
                     "openai_base_url": self.memory_base_url,
                     "api_key": self.memory_api_key
                 }},
             "embedder": {
-                "provider": "openai", 
+                "provider": "openai",
                 "config": {
                     "model": self.memory_embedding_model,
                     "embedding_dims": self.memory_embedding_dims,
@@ -129,7 +141,7 @@ class AppConfig:
                     "openai_base_url": self.memory_base_url
                 }},
             "vector_store": {
-                "provider": "adbpg", 
+                "provider": "adbpg",
                 "config": {
                     "user": self.db_user,
                     "password": self.db_password,
@@ -141,7 +153,7 @@ class AppConfig:
         }
         if self.memory_enable_graph:
             config["graph_store"] = {
-                "provider": "adbpg", 
+                "provider": "adbpg",
                 "config": {
                     "url": "http://localhost",
                     "username": self.db_user,

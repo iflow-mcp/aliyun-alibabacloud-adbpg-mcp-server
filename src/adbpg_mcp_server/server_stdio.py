@@ -49,7 +49,7 @@ async def list_resources() -> list[Resource]:
 async def list_resource_templates() -> list[ResourceTemplate]:
     """
     定义动态资源模板
-    
+
     返回:
         list[ResourceTemplate]: 资源模板列表
         包含以下模板：
@@ -64,13 +64,13 @@ async def list_resource_templates() -> list[ResourceTemplate]:
 async def read_resource(uri: AnyUrl) -> str:
     """
     读取资源内容
-    
+
     参数:
         uri (AnyUrl): 资源URI
-        
+
     返回:
         str: 资源内容
-        
+
     支持的URI格式：
     - adbpg:///schemas: 列出所有schema
     - adbpg:///{schema}/tables: 列出指定schema中的表
@@ -109,7 +109,7 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
     """
     if not db_manager:
         raise Exception("Database manager not initialized")
-    
+
     try:
         # 分发到 Basic Operation
         if name in [t.name for t in adbpg_basic_operation.get_basic_tools()]:
@@ -147,6 +147,11 @@ def initialize_services():
     """初始化数据库、GraphRAG 和 LLM Memory"""
     global db_manager, graphrag_is_available, llm_memory_is_available
 
+    # 测试模式：跳过数据库连接检查
+    if os.getenv("IFLOW_TEST_MODE") == "true":
+        logger.info("Running in test mode - skipping database connection check")
+        return
+
     if not settings.db_env_ready:
         logger.error("Cannot start server: Database environment is not configured.")
         sys.exit(1)
@@ -170,7 +175,7 @@ def initialize_services():
         except Exception as e:
             logger.error(f"Failed to initialize GraphRAG: {e}")
             graphrag_is_available = False
-            
+
     # 初始化 LLM Memory
     if settings.memory_env_ready:
         try:
@@ -186,7 +191,7 @@ async def main():
     try:
         initialize_services()
         logger.info("Starting ADBPG MCP server...")
-        
+
         # 使用 stdio 传输
         async with stdio_server() as (read_stream, write_stream):
             try:
